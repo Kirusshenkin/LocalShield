@@ -211,7 +211,7 @@ async function hashFile(file, bytes, options) {
     if (!st.isFile() || st.size !== o.size) return null
     if (typeof o.mtime === 'number' && Math.round(st.mtimeMs) !== o.mtime) return null
     // Облачная заглушка: размер есть, блоков нет. Чтение вызвало бы загрузку.
-    if (st.size > 0 && st.blocks === 0) return null
+    if (process.platform !== 'win32' && st.size > 0 && st.blocks === 0) return null
     const hash = crypto.createHash('sha256'), buf = Buffer.allocUnsafe(Math.max(1, Math.min(chunk, want)))
     let pos = 0
     while (pos < want) {

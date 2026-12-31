@@ -1,5 +1,5 @@
 'use strict'
-// LocalShield · Хранилище. Анализ одной папки, выбранной пользователем. Только чтение.
+// LocalShield · Хранилище. Анализ одной папки, выбранной пользователем. Анализ только на чтение, корзина отдельной командой.
 // Содержимое файлов этот модуль не открывает: дубли ищет нативное ядро через native-bridge.cjs (RUST.md),
 // запасной потоковый эталон на JS тоже живёт в мосте. Корень приходит только из ctx.pickFolder.
 const fsp=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto')
@@ -68,7 +68,7 @@ class Tally{
   if(f.bytes>=this.o.minBytes)keep(this.large,f,this.o.large)
   if(INSTALLERS.has(extOf(name))&&this.o.now-f.mtime>90*DAY)keep(this.installers,f,this.o.installers)
   // Заглушка облака: размер есть, занятых блоков нет (или каталог OneDrive на Windows). Не читаем, чтобы не вызвать загрузку.
-  if(f.bytes>0&&(parent.cloud||st.blocks===0)){this.cloud++;return}
+  if(f.bytes>0&&(parent.cloud||(process.platform!=='win32'&&st.blocks===0))){this.cloud++;return}
   if(this.o.dupes&&f.bytes>=this.o.minDupe){f.dev=st.dev;f.ino=st.ino;if(st.same)f.same=st.same;this.cands.push(f)}
  }
  finish(){
@@ -259,6 +259,17 @@ function create(ctx,tune={}){
   reset()
   return true
  }
+ function eligible(f){
+  return !ctx.demo&&ctx.downloads===root.real&&path.dirname(located(root.real,f))===root.real&&
+   f.bytes<=512*MB&&!/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(f.name)&&!f.name.startsWith('.')
+ }
+ async function verify(f){
+  const file=located(root.real,f)
+  if(!eligible(f)||await fsp.realpath(file)!==file)throw Error('changed')
+  const st=await fsp.lstat(file)
+  if(!st.isFile()||st.nlink!==1||st.size!==f.bytes||st.dev!==f.dev||st.ino!==f.ino||Math.round(st.mtimeMs)!==f.mtime)throw Error('changed')
+  return file
+ }
  function reset(){refs=new Map();count=0;tally=null;salt=ctx.demo?'d':crypto.randomBytes(6).toString('hex')}
  const ref=x=>{if(!x.ref){x.ref=salt+'-'+(count++).toString(36);refs.set(x.ref,x)}return x.ref}
  const fileOut=f=>({name:f.name,rel:rel(f),bytes:f.bytes,mtime:f.mtime,kind:f.kind,ref:ref(f)})
@@ -284,7 +295,7 @@ function create(ctx,tune={}){
   const dupes=groups.map(g=>{
    const items=g.slice().sort((a,b)=>b.mtime-a.mtime||(rel(a)<rel(b)?-1:1))
    return {bytes:items[0].bytes,count:items.length,waste:items[0].bytes*(items.length-1),
-    items:items.map((f,i)=>({name:f.name,rel:rel(f),mtime:f.mtime,ref:ref(f),newest:i===0&&f.mtime>items[1].mtime}))}
+    items:items.map((f,i)=>({...(eligible(f)&&items.some(k=>k!==f&&eligible(k))?{canTrash:true}:{}),name:f.name,rel:rel(f),mtime:f.mtime,ref:ref(f),newest:i===0&&f.mtime>items[1].mtime}))}
   }).sort((a,b)=>b.waste-a.waste||b.count-a.count||(a.items[0].rel<b.items[0].rel?-1:1)).slice(0,o.groups)
   return {root:{name:t.root.name,bytes:t.root.bytes,files:t.root.files,dirs:t.dirs},
    denied:Math.max(t.denied,t.nativeDenied),skipped:t.skipped,truncated:t.truncated,limit:t.limit,symlinks:t.symlinks,closed:t.closed,cloud:t.cloud,engine,
@@ -390,6 +401,25 @@ function create(ctx,tune={}){
    const x=token(p.ref)&&refs.get(p.ref)
    if(!x||!tally||!Array.isArray(x.dirs))throw Error('bad')
    return {...emit(x,o.depth),rel:rel(x)}
+  },
+  async trashDuplicate(p){
+   p=input(p,['ref'])
+   if(ctx.demo||job?.state!=='done'||!token(p.ref))throw Error('bad')
+   const group=job.result.dupes.find(g=>g.items.some(i=>i.ref===p.ref&&i.canTrash))
+   if(!group)throw Error('bad')
+   const a=refs.get(p.ref),b=refs.get(group.items.find(i=>i.ref!==p.ref&&i.canTrash)?.ref)
+   if(!a||!b||a.ino===b.ino)throw Error('bad')
+   const file=await verify(a),keep=await verify(b)
+   if(!await ctx.confirmCopy(file,keep))return false
+   const hash=hasher()
+   if(!hash)throw Error('bad')
+   const digest=async f=>hash(await verify(f),f.bytes,{size:f.bytes,mtime:f.mtime})
+   const h=await digest(a)
+   if(!h||h!==await digest(b))throw Error('changed')
+   await verify(b)
+   await ctx.trashCopy(await verify(a))
+   reset();job=null
+   return true
   },
   async reveal(p){
    p=input(p,['ref'])

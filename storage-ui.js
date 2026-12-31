@@ -108,7 +108,7 @@ function mount(host,api){
  bar.append(...tabBtns,sortSel)
  lists.append(bar,pane)
  const empty=el('div','','ls-empty st-empty')
- empty.append(el('strong','Папка не выбрана'),el('p','LocalShield проанализирует только папку, которую вы выберете. Файлы не удаляются и не перемещаются.'))
+ empty.append(el('strong','Папка не выбрана'),el('p','LocalShield проанализирует только папку, которую вы выберете. Сканирование ничего не меняет.'))
  wrap.append(vol,pick,prog,summary,empty,map,lists)
  host.append(wrap)
 
@@ -203,7 +203,7 @@ function mount(host,api){
   if(x.mtime)facts.append(el('span','Изменён '+api.date(x.mtime),'ls-chip'))
   nodes.push(facts)
   if(x.ref&&!api.demo)nodes.push(button(revealLabel,()=>reveal(x.ref),'primary'))
-  nodes.push(el('p','Только просмотр. LocalShield не удаляет и не перемещает файлы.','st-muted'))
+  nodes.push(el('p','Управление копиями доступно во вкладке «Дубли».','st-muted'))
   api.detail(...nodes)
  }
  async function reveal(ref){
@@ -219,6 +219,19 @@ function mount(host,api){
   if(f.bytes!==undefined)r.append(el('span',api.bytes(f.bytes),'st-size'))
   r.append(el('span',api.date(f.mtime),'st-date'))
   if(!api.demo)r.append(button(revealLabel,()=>reveal(f.ref),'st-reveal'))
+  if(f.canTrash&&!api.demo){
+   const trash=button('В корзину',async()=>{
+    trash.disabled=true
+    try{
+     if(!await api.call('trashDuplicate',{ref:f.ref}))return
+     mem.result=null;mem.status=null;trail=[];mem.at=0
+     if(alive)paint()
+     api.note('Копия в корзине. Для восстановления откройте корзину. Запустите анализ снова.')
+    }catch{api.note('Не удалось подтвердить копию или переместить файл. Повторите анализ.')}
+    finally{trash.disabled=false}
+   })
+   r.append(trash)
+  }
   return r
  }
  const byName=(a,b)=>a.name.localeCompare(b.name,'ru')
@@ -238,7 +251,7 @@ function mount(host,api){
    return
   }
   if(tab==='dupes'){
-   pane.append(el('p','Предпросмотр. LocalShield ничего не удаляет и не перемещает: здесь видно, сколько места занимают копии и какая из них новее. Сравниваются файлы от 1 МБ по содержимому.','st-note'))
+   pane.append(el('p','Чтобы убрать копию, выберите папку «Загрузки». Обе копии должны лежать прямо в ней и быть не больше 512 МБ каждая. Сравниваются файлы от 1 МБ по содержимому.','st-note'))
    if(r.engine==='none'){pane.append(el('p','Поиск дублей был выключен. Включите его и запустите анализ снова.','ls-empty'));return}
    if(r.engine==='unavailable'){pane.append(el('p','Поиск дублей недоступен в этой сборке: нет модуля сравнения содержимого. Остальной анализ выполнен.','ls-empty'));return}
    if(!r.dupes.length){pane.append(el('p','Одинаковых файлов не найдено.','ls-empty'));return}
@@ -357,7 +370,7 @@ function mount(host,api){
 
 ;(window.LSModules=window.LSModules||[]).push({
  id:'storage',title:'Хранилище',section:'files',order:20,icon:ICON.disk,scene:'storage',tone:'255 166 43',deep:'#2b1908',
- description:'Карта выбранной папки, крупные файлы, дубли и старые установщики. Только чтение — ничего не удаляется.',
+ description:'Карта выбранной папки, крупные файлы, дубли и старые установщики. Перемещение дублей из «Загрузок» в корзину с подтверждением.',
  features:[{icon:ICON.map,title:'Карта папки'},{icon:ICON.copy,title:'Дубли по содержимому'},{icon:ICON.box,title:'Старые установщики'}],
  tools:[
   {icon:ICON.map,title:'Карта диска',text:'Что занимает место в выбранной папке.'},

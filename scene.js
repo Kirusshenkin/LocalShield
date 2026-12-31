@@ -5,10 +5,50 @@ const keys=Object.freeze(['home','issues','passed','protection','signatures','fi
 const pageKeys=['home','issues','passed','protection','signatures','files']
 window.LSScene={keys}
 
-const TAU=Math.PI*2,FOV=22,REST_YAW=-.3,FIT_H=2.3,FIT_W=2.45,FIT_D=1.6
+const TAU=Math.PI*2,FOV=22,REST_YAW=-.34,FIT_H=2.6,FIT_W=2.75,FIT_D=1.75
 // Бюджет (IDLE.md): в простое — ноль кадров; при движении — не чаще ~60 к/с даже на 120 Гц;
-// в памяти не больше CACHE_MAX собранных сцен; MSAA только на обычной плотности пикселей.
-const MIN_FRAME_MS=12,CACHE_MAX=4
+// в памяти не больше CACHE_MAX собранных сцен. Плотность холста ≤ 1.5 вместе с MSAA: на Retina это
+// на 44 % меньше закрашиваемых пикселей, чем 2×, а края гладкие (2× без MSAA давал заметную лесенку).
+const MIN_FRAME_MS=12,CACHE_MAX=4,MAX_DPR=1.5
+
+// Нормали выдавленных деталей. Фаски сглаживаются (без граней), а плоские торцы получают лёгкую
+// «подушку»: наклон нормали линеен по координатам, поэтому блик плавный при любой триангуляции.
+// Геометрия и число треугольников не меняются.
+const CREASE=Math.cos(50*Math.PI/180),PILLOW=.2
+function soften(g){
+ if(g.index)return g // расчёт ниже — для треугольников без индекса, как их строит ExtrudeGeometry
+ const p=g.attributes.position,n=p.count,face=new Float32Array(n),out=new Float32Array(n*3)
+ const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),fn=[],groups=new Map()
+ g.computeBoundingBox()
+ const bb=g.boundingBox,half=Math.max(bb.max.x-bb.min.x,bb.max.y-bb.min.y)/2||1,cx=(bb.max.x+bb.min.x)/2,cy=(bb.max.y+bb.min.y)/2
+ for(let i=0;i<n;i+=3){
+  a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2)
+  const w=new T.Vector3().crossVectors(c.clone().sub(b),a.clone().sub(b)),len=w.length()
+  const u=len>1e-12?w.clone().divideScalar(len):new T.Vector3(0,0,1)
+  fn.push({u,w,cap:len>1e-12&&Math.abs(u.z)>.9999})
+  for(let j=i;j<i+3;j++){
+   face[j]=i/3
+   const k=Math.round(p.getX(j)*1e4)+','+Math.round(p.getY(j)*1e4)+','+Math.round(p.getZ(j)*1e4),l=groups.get(k)
+   if(l)l.push(i/3);else groups.set(k,[i/3])
+  }
+ }
+ const sum=new T.Vector3()
+ for(const [k,list] of groups){
+  const pos=k.split(',')
+  groups.set(k,{list,x:(pos[0]/1e4-cx)/half,y:(pos[1]/1e4-cy)/half})
+ }
+ for(let j=0;j<n;j++){
+  const own=fn[face[j]],q=groups.get(Math.round(p.getX(j)*1e4)+','+Math.round(p.getY(j)*1e4)+','+Math.round(p.getZ(j)*1e4))
+  let cap=own.cap?own:null
+  sum.set(0,0,0)
+  for(const f of q.list)if(fn[f].u.dot(own.u)>CREASE){sum.add(fn[f].w);if(fn[f].cap)cap=fn[f]}
+  if(cap)sum.set(q.x*PILLOW,q.y*PILLOW,Math.sign(cap.u.z))
+  else if(sum.lengthSq()<1e-18)sum.copy(own.u)
+  sum.normalize().toArray(out,j*3)
+ }
+ g.setAttribute('normal',new T.BufferAttribute(out,3))
+ return g
+}
 
 function roundPoly(pts,r){
  const s=new T.Shape(),n=pts.length
@@ -29,8 +69,8 @@ function sector(r0,r1,a0,a1){const s=new T.Shape();s.absarc(0,0,r1,a0,a1,false);
 function kit(root){
  const add=(geo,mat,x=0,y=0,z=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);root.add(m);return m}
  const plate=(shape,mat,depth,bevel,x=0,y=0,z=0)=>{
-  const g=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelSegments:3,curveSegments:24})
-  g.translate(0,0,-depth/2);return add(g,mat,x,y,z)
+  const g=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelSegments:4,curveSegments:24})
+  g.translate(0,0,-depth/2);return add(soften(g),mat,x,y,z)
  }
  const slab=(w,h,d,r,mat,x=0,y=0,z=0)=>{
   const b=Math.min(.06,d*.3,r*.5)
@@ -144,20 +184,19 @@ function contactTexture(){
 function envTexture(){
  const cv=document.createElement('canvas');cv.width=256;cv.height=128
  const c=cv.getContext('2d'),g=c.createLinearGradient(0,0,0,128)
- for(const [v,color] of [[0,'#e4e7ee'],[.42,'#9097a6'],[.52,'#454a58'],[1,'#1d2028']])g.addColorStop(v,color)
+ // Студия: светлый верх, тёмный горизонт для контраста на фасках, мягкий отсвет снизу.
+ for(const [v,color] of [[0,'#ffffff'],[.34,'#c9cbd4'],[.5,'#7c7e8a'],[.6,'#3c3c46'],[1,'#55525e']])g.addColorStop(v,color)
  c.fillStyle=g;c.fillRect(0,0,256,128)
- c.fillStyle='rgba(255,255,255,.55)'
- for(const x of [28,150])c.fillRect(x,14,22,42)
+ // Софтбоксы: широкий спереди-слева и узкий контровой справа.
+ c.fillStyle='rgba(255,255,255,.9)'
+ for(const [x,y,w,h] of [[30,16,34,40],[84,26,10,44],[158,12,26,46]])c.fillRect(x,y,w,h)
  const t=new T.CanvasTexture(cv)
  t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.SRGBColorSpace
  return t
 }
 
 function createScene(){
- // На HiDPI (Retina) холст и так рисуется в 2×: MSAA 4× там почти не виден, а держит
- // многосэмпловые буферы цвета и глубины (на сцене 620 px при 2× — около 50 МиБ в GPU-процессе).
- const hiDPI=(window.devicePixelRatio||1)>=1.5
- const renderer=new T.WebGLRenderer({alpha:true,antialias:!hiDPI,stencil:false,powerPreference:'low-power'})
+ const renderer=new T.WebGLRenderer({alpha:true,antialias:true,stencil:false,powerPreference:'low-power'})
  renderer.setClearColor(0x000000,0)
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFShadowMap // мягкость задаёт shadow.radius
@@ -172,20 +211,21 @@ function createScene(){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(FOV,1,.5,40)
  camera.position.set(0,3.2,10.4);camera.lookAt(0,1.1,0)
  scene.environment=envTexture()
- scene.add(new T.HemisphereLight(0xf2f4ff,0x2a2633,1.1))
- const key=new T.DirectionalLight(0xffffff,2.4)
- key.position.set(-2,6.2,2.4);key.target.position.set(0,1,0)
+ const hemi=new T.HemisphereLight(0xffffff,0x2a2633,.9);scene.add(hemi)
+ const key=new T.DirectionalLight(0xffffff,2.7)
+ key.position.set(-2.4,6,3);key.target.position.set(0,1,0)
  key.castShadow=true
  Object.assign(key.shadow.camera,{left:-2.6,right:2.6,top:2.6,bottom:-2.6,near:1,far:14})
  key.shadow.camera.updateProjectionMatrix()
  key.shadow.mapSize.set(1024,1024)
  key.shadow.radius=5;key.shadow.bias=-.0005;key.shadow.normalBias=.025
  scene.add(key,key.target)
- const rim=new T.DirectionalLight(0xffffff,.7);rim.position.set(3,2.5,-3);scene.add(rim)
+ // Контровой свет окрашен тоном раздела; теней не даёт, поэтому лишнего прохода нет.
+ const rim=new T.DirectionalLight(0xffffff,1.8);rim.position.set(3.4,2.2,-2.4);scene.add(rim)
 
  // Приёмник тени: прозрачная плоскость, тень гаснет к краям кадра, чтобы не обрезаться холстом.
  const floorGeo=new T.PlaneGeometry(7,7);floorGeo.rotateX(-Math.PI/2)
- const floorMat=new T.ShadowMaterial({opacity:.38,depthWrite:false})
+ const floorMat=new T.ShadowMaterial({opacity:.46,depthWrite:false})
  floorMat.onBeforeCompile=sh=>{
   sh.vertexShader='varying vec2 vFloor;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFloor=position.xz;')
   sh.fragmentShader='varying vec2 vFloor;\n'+sh.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.a*=1.0-smoothstep(1.35,2.1,length(vFloor-vec2(.25,-.3)));\n#include <tonemapping_fragment>')
@@ -202,14 +242,14 @@ function createScene(){
  core.position.y=.004;halo.position.y=.003;core.renderOrder=-1;halo.renderOrder=-2
  yaw.add(halo,core)
 
- const env={envMapIntensity:.55}
+ const env={envMapIntensity:.7}
  const M={
-  tint:new T.MeshPhysicalMaterial({...env,metalness:.08,roughness:.44,clearcoat:.3,clearcoatRoughness:.5}),
-  deep:new T.MeshPhysicalMaterial({...env,metalness:.08,roughness:.5,clearcoat:.2,clearcoatRoughness:.55}),
-  metal:new T.MeshStandardMaterial({color:0xb4b9c2,metalness:.82,roughness:.4,envMapIntensity:.7}),
-  glass:new T.MeshPhysicalMaterial({metalness:0,roughness:.16,transparent:true,opacity:.5,clearcoat:.5,clearcoatRoughness:.3,envMapIntensity:.8}),
-  porcelain:new T.MeshStandardMaterial({color:0xe3e5eb,metalness:0,roughness:.42,envMapIntensity:.5}),
-  dark:new T.MeshStandardMaterial({color:0x252836,metalness:.3,roughness:.55,envMapIntensity:.4})
+  tint:new T.MeshPhysicalMaterial({...env,metalness:.05,roughness:.36,clearcoat:.7,clearcoatRoughness:.22}),
+  deep:new T.MeshPhysicalMaterial({...env,metalness:.05,roughness:.42,clearcoat:.5,clearcoatRoughness:.3}),
+  metal:new T.MeshStandardMaterial({metalness:.9,roughness:.27,envMapIntensity:1.15}),
+  glass:new T.MeshPhysicalMaterial({metalness:0,roughness:.1,transparent:true,opacity:.46,clearcoat:1,clearcoatRoughness:.12,envMapIntensity:1.1}),
+  porcelain:new T.MeshStandardMaterial({color:0xeeeef4,metalness:0,roughness:.34,envMapIntensity:.5}),
+  dark:new T.MeshStandardMaterial({color:0x1d1e2a,metalness:.35,roughness:.42,envMapIntensity:.6})
  }
 
  let toneKey=''
@@ -222,10 +262,13 @@ function createScene(){
   else if(raw)try{c.setStyle(raw,T.SRGBColorSpace)}catch{}
   const h={},S=T.SRGBColorSpace,cl=(x,a,b)=>Math.min(b,Math.max(a,x))
   c.getHSL(h,S)
-  M.tint.color.setHSL(h.h,h.s*.55,cl(h.l,.4,.54),S)
-  M.deep.color.setHSL(h.h,h.s*.45,cl(h.l*.55,.2,.3),S)
-  M.glass.color.setHSL(h.h,h.s*.3,.82,S)
-  const shade=new T.Color().setHSL(h.h,h.s*.5,.045,S)
+  M.tint.color.setHSL(h.h,h.s*.86,cl(h.l,.46,.56),S)
+  M.deep.color.setHSL(h.h,h.s*.72,cl(h.l*.5,.24,.32),S)
+  M.glass.color.setHSL(h.h,h.s*.55,.86,S)
+  M.metal.color.setHSL(h.h,h.s*.14,.86,S)
+  rim.color.setHSL(h.h,h.s*.8,.72,S)
+  hemi.groundColor.setHSL(h.h,h.s*.6,.24,S)
+  const shade=new T.Color().setHSL(h.h,h.s*.6,.04,S)
   floorMat.color.copy(shade);core.material.color.copy(shade);halo.material.color.copy(shade)
  }
 
@@ -282,7 +325,7 @@ function createScene(){
  function resize(w,h){
   w=Math.round(w);h=Math.round(h)
   if(w<1||h<1)return false
-  const dpr=Math.min(window.devicePixelRatio||1,2)
+  const dpr=Math.min(window.devicePixelRatio||1,MAX_DPR)
   if(w===size.w&&h===size.h&&dpr===size.dpr)return true
   Object.assign(size,{w,h,dpr})
   renderer.setPixelRatio(dpr);renderer.setSize(w,h,false)

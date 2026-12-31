@@ -297,3 +297,24 @@ t('Объём тома',async()=>{
  const v=await make(fixture()).volume()
  a.ok(v.total>0&&v.free>=0&&v.free<=v.total);a.equal(v.used,v.total-v.free)
 })
+
+t('Downloads duplicates require a current pair, confirmation and a fresh scan after trash',async()=>{
+ const dir=fs.realpathSync(fixture())
+ for(const name of ['a.zip','b.zip'])put(dir,name,fill(MB,7))
+ const moved=[]
+ let consent=false
+ const m=make(dir,{ctx:{downloads:dir,confirmCopy:async()=>consent,trashCopy:async f=>moved.push(f)},tune:{hash:require('../native-bridge.cjs').hashFile}})
+ const get=async()=>({ref:(await scanned(m,{})).result.dupes[0].items[0].ref})
+ const p=await get()
+ await a.rejects(m.trashDuplicate({ref:'bad'}))
+ a.equal(await m.trashDuplicate(p),false)
+ consent=true
+ put(dir,'b.zip',fill(MB,6))
+ await a.rejects(m.trashDuplicate(p))
+ a.equal(moved.length,0)
+ put(dir,'b.zip',fill(MB,7))
+ const q=await get()
+ a.equal(await m.trashDuplicate(q),true)
+ await a.rejects(m.trashDuplicate(q))
+ a.equal(moved.length,1)
+})

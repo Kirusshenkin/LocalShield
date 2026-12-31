@@ -9,6 +9,16 @@ const journal=path.join(app.getPath('userData'),'restore-v1.json'),home=app.getP
 const ctx={
  demo,platform:process.platform,home,
  // Корень для «Хранилища» и нативного ядра задаёт только системный диалог; renderer путь не передаёт (RUST.md).
+ downloads:app.getPath('downloads'),
+ async confirmCopy(file,keep){
+  if(demo||!w)return false
+  const r=await dialog.showMessageBox(w,{type:'warning',message:'Переместить копию в корзину?',detail:'В корзину — '+file+'\n\nОстанется — '+keep+'\n\nДля синхронизируемой папки изменение может затронуть другие устройства.',buttons:['Отмена','В корзину'],defaultId:0,cancelId:0,noLink:true})
+  return r.response===1
+ },
+ async trashCopy(file){
+  if(demo)throw Error('demo')
+  await shell.trashItem(file)
+ },
  async pickFolder(){
   if(demo||!w)return null
   const r=await dialog.showOpenDialog(w,{title:'Папка для анализа',buttonLabel:'Выбрать',properties:['openDirectory']})

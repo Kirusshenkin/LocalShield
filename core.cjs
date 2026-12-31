@@ -3,7 +3,7 @@ const fs=require('node:fs/promises'),path=require('node:path'),os=require('node:
 const win=process.platform==='win32',sys=path.join(process.env.SystemRoot||'C:\\Windows','System32')
 const reg=path.join(sys,'reg.exe'),key='HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced'
 function run(file,...args){
- return new Promise(done=>require('node:child_process').execFile(file,args,{timeout:65000,windowsHide:true},(e,o,r)=>done({ok:!e,out:o.trim(),err:r.trim(),timeout:e?.killed})))
+ return new Promise(done=>require('node:child_process').execFile(file,args,{timeout:file==='/usr/bin/codesign'?12000:65000,windowsHide:true},(e,o,r)=>done({ok:!e,out:o.trim(),err:r.trim(),timeout:e?.killed})))
 }
 function extState(r){
  if(!r.ok)return !win&&/Could not find key 'AppleShowAllExtensions'|AppleShowAllExtensions.*does not exist/.test(r.err)?'unset':null
@@ -52,13 +52,15 @@ async function mac(){
  ['sip','Целостность системы','/usr/bin/csrutil','status',/status: enabled\./,/status: disabled/,'Проверьте состояние SIP в режиме восстановления macOS.'],
  ['gate','Gatekeeper','/usr/sbin/spctl','--status',/assessments enabled/,/assessments disabled/,'Сверьте настройки запуска загруженных приложений в разделе безопасности.']
  ].map(async ([id,t,p,arg,y,n,tip])=>{let r=await run(p,arg);return row(id,t,!r.ok?null:y.test(r.out)?true:n.test(r.out)?false:null,tip)}))
- const apps=[]
+ const apps=[],deadline=Date.now()+45000
  for(const dir of ['/Applications',path.join(os.homedir(),'Applications')]){
  let entries
  try{entries=await fs.readdir(dir,{withFileTypes:true})}catch(e){if(e.code!=='ENOENT')apps.push({app:'Applications',status:'Unknown'});continue}
  const files=entries.filter(x=>x.isDirectory()&&x.name.endsWith('.app'))
  async function worker(){while(files.length){
- const app=files.shift().name,r=await run('/usr/bin/codesign','--verify','--strict',path.join(dir,app))
+ const app=files.shift().name
+ if(Date.now()>deadline){apps.push({app,file:path.join(dir,app),status:'Unknown'});continue}
+ const r=await run('/usr/bin/codesign','--verify','--strict',path.join(dir,app))
  apps.push({app,file:path.join(dir,app),status:r.ok?'Valid':r.timeout?'Unknown':/CSSMERR_TP_CERT_REVOKED/.test(r.err)?'Revoked':/resource envelope is obsolete/.test(r.err)?'Legacy':r.err?'Review':'Unknown'})
  }}
  await Promise.all([worker(),worker()])

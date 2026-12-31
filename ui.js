@@ -351,7 +351,7 @@ function paint(){
   [['grid','Проверка подписей'],['warn','Ошибки сертификатов'],['check','Патч Firefox 162.0.1']],
   [['file','Показ расширений'],['setup','Изменение с подтверждением'],['check','Отмена исправления']]]
  if(overview){
-  const extra=page===0&&modules.size?[['setup','Дополнительные области: '+modules.size]]:[]
+  const extra=page===0&&modules.size?[['setup','Диск, нагрузка и автозапуск']]:[]
   hero(info[page],description[page],[...features[page],...extra],rows.length?'Результаты':'Проверить',()=>rows.length?overviewMode(false):scan(),rows.length?'Последняя проверка в '+stamp:'Проверка всех разделов без изменения настроек',p.icon)
   return
  }
