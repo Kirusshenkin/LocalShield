@@ -18,7 +18,7 @@
 
 ## Start with one check
 
-Choose **Проверить** to see what needs attention. Open a finding to read the reason and the next step. Unknown results stay visible when a system tool fails or a check times out.
+Choose **Начать проверку** to see what needs attention. Open a finding to read the reason and the next step. Unknown results stay visible when a system tool fails or a check times out.
 
 | Area | What you can do |
 | --- | --- |
@@ -58,7 +58,7 @@ Only check identifiers and severity levels go into the prompt. LocalShield conne
 
 [Скачать предварительную сборку](https://github.com/Kirusshenkin/LocalShield/releases) для Mac с Apple Silicon или Windows x64. Архивы пока без подтверждённой подписи издателя. Если система блокирует запуск, соберите проект из исходников или дождитесь подписанного релиза.
 
-1. Нажмите **Проверить**. Откройте **Замечания** и выберите результат, чтобы увидеть причину и следующий шаг.
+1. Нажмите **Начать проверку**. Откройте **Замечания** и выберите результат, чтобы увидеть причину и следующий шаг.
 2. В разделе **Файлы** можно включить показ расширений и отменить изменение. Остальные системные параметры меняются вручную.
 3. В **Хранилище** выберите папку и включите поиск дублей. Чтобы убрать копию, выберите «Загрузки» и проверьте оба пути в диалоге. Корзину программа не очищает.
 4. Для подсказки установите Ollama, загрузите модель командой `ollama pull qwen3:8b` и выберите её в **Настройках ИИ**. Без модели все проверки доступны.

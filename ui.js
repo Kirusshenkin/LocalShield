@@ -2,6 +2,10 @@ const $=id=>document.getElementById(id),call=window.shield.call
 const levels={high:'В первую очередь',warn:'Требует внимания',unknown:'Нет данных',ok:'В норме'}
 const levelOrder=Object.keys(levels)
 const paths={
+ scan:'M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3M3 12h18',
+ arrow:'M5 12h14m-6-6 6 6-6 6',
+ chevron:'M9 5l7 7-7 7',
+ refresh:'M20 10a8 8 0 1 0-.5 6M20 4v6h-6',
  home:'M3 10 12 2l9 8v11h-7v-7h-4v7H3Z',
  shield:'M12 2 21 5v6q0 7-9 11-9-4-9-11V5Z M8 11l3 3 5-6',
  grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -17,7 +21,16 @@ function icon(k){
  s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',d);s.append(p);return s
 }
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text??'';if(cls)e.className=cls;return e}
-function button(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b}
+function button(text,fn,cls){
+ const b=el('button',text,cls)
+ b.type='button';b.onclick=fn
+ const glyph={'Исправить':'setup','Проверить снова':'refresh','Проверить':'scan','Начать проверку':'scan','Что делать':'arrow','Подробнее':'chevron','Применить':'check','Отменить исправление':'refresh','Сканировать':'scan','Выбрать папку':'file'}[text]
+ if(glyph&&['primary','more','ghost'].includes(cls)){
+  b.classList.add('with-icon')
+  if(cls==='more')b.append(icon(glyph));else b.prepend(icon(glyph))
+ }
+ return b
+}
 const fail=()=>{$('note').textContent='Действие не выполнено. Повторите попытку.'}
 /* Событие передаётся дальше: обработчики модулей вызывают e.stopPropagation(). */
 function safe(fn){return (...args)=>{try{const r=fn(...args);return r&&typeof r.then==='function'?r.catch(fail):r}catch{fail()}}}
@@ -141,6 +154,7 @@ function setDock(o){
  const key=[o.icon,o.title,o.cta,more.map(x=>x.text).join('|')].join('\n')
  if(key!==dockKey||!dock.firstChild){
   dockKey=key
+  dock.classList.toggle('has-rescan',o.cta==='Проверить снова'||o.cta==='Проверить')
   const label=el('div','','label'),meter=el('progress','','ls-meter'),extra=el('div','','more-actions')
   meter.max=1;meter.setAttribute('aria-label','Ход выполнения')
   label.append(el('strong',o.title),el('small',''),meter)
@@ -222,8 +236,14 @@ function hero(title,text,features,startLabel,startFn,hint,glyph){
  meta.append(el('h2',title),el('p',text))
  for(const [key,label] of features){const line=el('div',label,'feature');line.prepend(icon(key));meta.append(line)}
  const start=button(startLabel,startFn,'orb')
+ start.prepend(icon(startLabel==='Начать проверку'?'scan':glyph))
+ start.append(icon('arrow'))
  start.id='start'
- $('covers').replaceChildren(stage,meta,start,el('div',hint,'hint'))
+ const caption=el('div',hint,'hint')
+ caption.id='start-hint';caption.setAttribute('role','status')
+ start.setAttribute('aria-describedby',caption.id)
+ meta.append(start,caption)
+ $('covers').replaceChildren(stage,meta)
  $('list').replaceChildren()
  window.dispatchEvent(new Event('scenechange'))
 }
@@ -287,9 +307,9 @@ function refreshSummary(){
  if(keys!==r.keys){
   r.keys=keys;r.cards.clear()
   r.grid.replaceChildren(...list.map(a=>{
-   const root=el('article','','ls-card summary-card'),top=el('div','','top'),chip=el('span','','ls-chip'),headline=el('strong',''),detail=el('p',''),open=button('Открыть',null)
+   const root=el('article','','ls-card summary-card'),top=el('div','','top'),chip=el('span','','ls-chip'),headline=el('strong',''),detail=el('p',''),open=button('',null,'card-open')
    top.append(icon(a.icon),el('span',a.title,'area'))
-   root.append(top,chip,headline,detail,open)
+   open.append(icon('chevron'));top.append(open);root.append(top,chip,headline,detail)
    r.cards.set(a.key,{root,chip,headline,detail,open})
    return root
   }))
@@ -352,7 +372,7 @@ function paint(){
   [['file','Показ расширений'],['setup','Изменение с подтверждением'],['check','Отмена исправления']]]
  if(overview){
   const extra=page===0&&modules.size?[['setup','Диск, нагрузка и автозапуск']]:[]
-  hero(info[page],description[page],[...features[page],...extra],rows.length?'Результаты':'Проверить',()=>rows.length?overviewMode(false):scan(),rows.length?'Последняя проверка в '+stamp:'Проверка всех разделов без изменения настроек',p.icon)
+  hero(info[page],description[page],[...features[page],...extra],rows.length?'Смотреть результаты':'Начать проверку',()=>rows.length?overviewMode(false):scan(),rows.length?'Последняя проверка в '+stamp:'Без изменения настроек',p.icon)
   return
  }
  const parts=[button('‹  Обзор раздела',()=>overviewMode(true),'back')]
@@ -391,7 +411,7 @@ function paintModule(mod,sceneChanged){
  if(overview){
   unmount()
   const r=smart.get(mod.id)
-  hero(mod.title,mod.description,mod.features,'Открыть',()=>overviewMode(false),r&&!r.running?r.headline:'Только чтение. Изменения не выполняются без подтверждения.',mod.icon)
+  hero(mod.title,mod.description,mod.features,({storage:'Открыть хранилище',system:'Показать нагрузку',apps:'К списку программ'})[mod.id]||'Открыть раздел',()=>overviewMode(false),r&&!r.running?r.headline:'Только чтение. Изменения не выполняются без подтверждения.',mod.icon)
   return
  }
  if(sceneChanged)window.dispatchEvent(new Event('scenechange'))
@@ -435,7 +455,11 @@ function paintTools(rows){
    const open=typeof target==='string'?()=>openArea(target):target<0?()=>$('model').click():()=>{overview=!rows.length;go(target)}
    card.append(icon(k),el('strong',title),el('p',text))
    if(area)card.append(el('span',area,'ls-chip'))
-   card.append(button(target===-1?'Настроить':'Открыть',open,'primary'))
+   const launch=button('',open,'card-open')
+   launch.append(icon('arrow'))
+   launch.setAttribute('aria-label',(target===-1?'Настроить ':'Открыть ')+title)
+   card.append(launch)
+   card.onclick=e=>{if(!launch.contains(e.target))launch.click()}
    found.push(card)
   }
   if(!found.length)found.push(el('p','Ничего не найдено','ls-empty'))
@@ -472,7 +496,7 @@ async function action(op){
  }catch{
   $('note').textContent=op==='ai'?'Модель недоступна или ответ отклонён.':'Операция не подтверждена. Повторите проверку.'
   const start=$('start'),hint=document.querySelector('.hint')
-  if(op==='scan'&&overview){if(start)start.textContent='Повторить';if(hint)hint.textContent='Проверка прервана. Попробуйте снова.'}
+  if(op==='scan'&&overview){if(start){start.textContent='Повторить';start.removeAttribute('aria-busy')};if(hint)hint.textContent='Проверка прервана. Попробуйте снова.'}
   else if(op==='scan'){$('title').textContent='Проверка прервана';$('sub').textContent='Новые результаты не получены.'}
  }finally{
   busy=false;off.forEach(b=>b.disabled=false)
@@ -484,7 +508,7 @@ async function action(op){
 async function scan(){
  if(busy||checking)return
  checking=true;phase='core'
- if(overview){const start=$('start'),hint=document.querySelector('.hint');if(start)start.textContent='Проверяю…';if(hint)hint.textContent='Проверяем настройки и подписи программ. Это может занять несколько минут.'}
+ if(overview){const start=$('start'),hint=document.querySelector('.hint');if(start){start.textContent='Проверяю…';start.setAttribute('aria-busy','true')};if(hint)hint.textContent='Проверяем настройки и подписи программ. Это может занять несколько минут.'}
  $('title').textContent='Проверяем…';$('sub').textContent='Читаем настройки и проверяем цифровые подписи'
  refreshSummary()
  try{
