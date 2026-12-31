@@ -1,0 +1,27 @@
+[package]
+name = "localshield-native"
+version = "0.5.0"
+edition = "2021"
+rust-version = "1.74"
+publish = false
+description = "LocalShield native core: read-only folder scan and file-extension setting reader"
+
+[[bin]]
+name = "localshield-native"
+path = "src/main.rs"
+
+# RUST.md: только serde_json и sha2, сборка офлайн из локального кеша реестра.
+[dependencies]
+serde_json = "1"
+sha2 = "0.10"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+# panic = "unwind" (по умолчанию) обязателен: main перехватывает панику и отвечает `internal`.
+panic = "unwind"

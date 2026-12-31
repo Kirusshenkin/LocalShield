@@ -1,0 +1,27 @@
+{
+  "name": "localshield",
+  "version": "0.5.0",
+  "description": "Local desktop security checks for macOS and Windows",
+  "main": "main.cjs",
+  "scripts": {
+    "test": "node --test test/core.test.cjs test/host.test.cjs test/storage.test.cjs test/system.test.cjs test/apps.test.cjs test/qa.test.cjs",
+    "test:native": "cargo test --manifest-path native/Cargo.toml",
+    "start": "electron .",
+    "smoke": "electron . --smoke",
+    "pack": "node pack-local.cjs",
+    "pack:list": "node pack-local.cjs --list",
+    "mac": "node pack-local.cjs --platform=darwin --arch=arm64",
+    "win": "node pack-local.cjs --platform=win32 --arch=x64"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2"
+  },
+  "private": true,
+  "dependencies": {
+    "three": "0.180.0"
+  }
+}

@@ -1,0 +1,50 @@
+/* LocalShield · «Производительность». Только префикс sy- и общие классы оболочки. */
+.sy-root{display:flex;flex-direction:column;gap:16px;--sy-spark:color-mix(in srgb,rgb(var(--tone,255 146 64)),white 35%)}
+.sy-card{border:1px solid var(--line,#ffffff21);border-radius:var(--radius,16px);background:var(--glass,#ffffff0d);box-shadow:var(--shadow,0 8px 24px #0003);padding:16px 18px}
+.sy-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.sy-head h3{display:flex;align-items:center;gap:9px;margin:0;font-size:15px}
+.sy-head small{margin:0;color:var(--muted,#c1c2ca)}
+.sy-head svg{color:color-mix(in srgb,rgb(var(--tone,255 146 64)),white 40%)}
+.sy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.sy-tile{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:calc(var(--radius,16px) - 4px);background:var(--glass-2,#ffffff12);min-width:0}
+.sy-label{display:flex;align-items:center;gap:7px;color:var(--muted,#c1c2ca);font-size:12.5px}
+.sy-label svg{width:17px;height:17px}
+.sy-value{font-size:24px;font-weight:620;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.sy-sub{margin:0;overflow-wrap:anywhere;line-height:1.35}
+.sy-meter{width:100%;height:7px;border:0;border-radius:6px;background:#ffffff1a;-webkit-appearance:none;appearance:none}
+.sy-meter::-webkit-meter-bar{background:#ffffff1a;border:0;border-radius:6px;height:7px}
+.sy-meter::-webkit-meter-optimum-value{background:rgb(var(--tone,255 146 64));border-radius:6px}
+.sy-meter::-webkit-meter-suboptimum-value{background:#ffce7d;border-radius:6px}
+.sy-meter::-webkit-meter-even-less-good-value{background:#ff9691;border-radius:6px}
+.sy-spark{display:block;width:100%;height:40px;margin-top:2px}
+.sy-bar{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.sy-filter[aria-pressed="true"]{background:color-mix(in srgb,rgb(var(--tone,255 146 64)) 45%,transparent);box-shadow:inset 0 0 0 1px #ffffff40}
+.sy-explain,.sy-preview{font-size:13px;margin:6px 0 10px}
+.sy-preview{color:inherit;padding:9px 12px;border-radius:10px;background:var(--glass-2,#ffffff12);border-left:3px solid rgb(var(--tone,255 146 64))}
+.sy-item,.sy-proc{display:flex;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid var(--line,#ffffff21);min-width:0}
+.sy-item:last-child,.sy-proc:last-child{border-bottom:0}
+.sy-proc strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:540}
+.sy-count{color:var(--muted,#c1c2ca);font-weight:450;font-size:12px}
+.sy-num{font-variant-numeric:tabular-nums;color:var(--muted,#c1c2ca);min-width:72px;text-align:right;font-size:13px}
+.sy-select{flex:1;min-width:0;text-align:left;background:none;padding:5px 0;white-space:normal;border-radius:0}
+.sy-select:hover{background:none;color:color-mix(in srgb,rgb(var(--tone,255 146 64)),white 55%)}
+.sy-select strong{display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
+.sy-select small{margin-top:2px;overflow-wrap:anywhere}
+.sy-off .sy-select{opacity:.62}
+.sy-reveal{font-size:12px;padding:6px 11px}
+.sy-settings{margin-top:12px}
+.sy-hint{margin-top:10px}
+.sy-tags{display:inline-flex;gap:5px;flex-wrap:wrap}
+.sy-tag{font-size:11px;font-weight:520;padding:2px 8px;border-radius:20px;background:#ffffff17}
+.sy-orphan{background:#ffce7d33;color:#ffdca3}
+.sy-locked{background:#9fb4ff2e;color:#c9d5ff}
+.sy-check{width:17px;height:17px;accent-color:rgb(var(--tone,255 146 64));flex:none;cursor:pointer}
+.sy-check:disabled{cursor:not-allowed;opacity:.4}
+.sy-list{max-height:min(62vh,640px);overflow:auto;scrollbar-width:thin;margin-bottom:10px}
+.sy-total{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:2px 12px;padding:12px 14px;border-radius:12px;background:var(--glass-2,#ffffff12);border:1px solid var(--line,#ffffff21)}
+.sy-total span{color:var(--muted,#c1c2ca)}
+.sy-total strong{font-size:20px;font-variant-numeric:tabular-nums}
+.sy-total small{grid-column:1/-1;margin:0}
+.sy-denied .sy-select{cursor:default}
+@media (max-width:1100px){.sy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-transparency:reduce){.sy-card{background:#2a2a30}.sy-tile,.sy-total,.sy-preview{background:#34343b}}

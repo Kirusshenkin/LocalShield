@@ -1,0 +1,50 @@
+name: Desktop
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: cargo build --locked --release --manifest-path native/Cargo.toml
+      - run: cargo test --locked --release --manifest-path native/Cargo.toml
+      - run: npm test
+      - run: npm run smoke
+      - run: node -e "require('./core.cjs').scan().then(x=>{console.log(x.rows.map(r=>[r.id,r.level]));if(x.rows.length<7||x.rows.every(r=>r.level==='unknown'))process.exit(1)})"
+      - if: runner.os == 'Windows'
+        run: |
+          npm run win
+          if ($LASTEXITCODE) {exit 1}
+          $dir = 'build/v0.5/LocalShield-win32-x64'
+          '{"v":1,"op":"scan_folder","root":"C:/nonexistent-localshield-fixture"}' | & "$dir/resources/localshield-native.exe"
+          $proc = Start-Process "$dir/LocalShield.exe" -PassThru
+          try {
+            Start-Sleep 8
+            $proc.Refresh()
+            if ($proc.HasExited -or !$proc.MainWindowHandle) {throw 'Missing app window'}
+          } finally {if (!$proc.HasExited) {$proc.Kill()}}
+          tar -a -cf LocalShield-Windows-x64.zip -C build/v0.5 LocalShield-win32-x64
+      - if: runner.os == 'macOS'
+        run: |
+          npm run mac
+          cd build/v0.5/LocalShield-darwin-arm64
+          codesign --force --deep --sign - LocalShield.app
+          codesign --verify --deep --strict LocalShield.app
+          ditto -c -k --keepParent LocalShield.app "$GITHUB_WORKSPACE/LocalShield-macOS-arm64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocalShield-${{ runner.os }}
+          path: LocalShield-*.zip
+          if-no-files-found: error

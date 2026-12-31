@@ -1,0 +1,47 @@
+/* LocalShield 0.5 — раздел «Приложения». Только префикс ap- и общие классы оболочки. */
+.ap-root{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ap-summary{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:var(--radius,16px);background:linear-gradient(120deg,rgb(var(--tone,27 155 255)/.28),var(--glass,#ffffff10));border:1px solid var(--line,#ffffff21);box-shadow:var(--shadow,0 6px 18px #0003)}
+.ap-summary>svg{width:34px;height:34px;padding:7px;border-radius:10px;background:rgb(var(--tone,27 155 255)/.55)}
+.ap-sum-text{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;min-width:0}
+.ap-count{font-size:20px;letter-spacing:-.3px}
+.ap-total{font-size:15px;color:var(--muted,#c1c2ca)}
+.ap-sum-note{flex-basis:100%;margin:0}
+.ap-toolbar{display:flex;gap:8px;align-items:center}
+.ap-search{flex:1;min-width:0;padding:9px 14px;border-radius:12px;border:1px solid var(--line,#ffffff21);background:var(--glass-2,#ffffff17);color:inherit;font:inherit}
+.ap-search::placeholder{color:var(--muted,#c1c2ca)}
+.ap-search:focus-visible,.ap-sort:focus-visible,.ap-row:focus-visible,.ap-chip:focus-visible{outline:2px solid rgb(var(--tone,27 155 255));outline-offset:2px}
+.ap-sort{border-radius:12px;background:var(--glass-2,#ffffff17)}
+.ap-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ap-chips[hidden],.ap-more[hidden],.ap-empty[hidden],.ap-bar[hidden]{display:none}
+.ap-chip{padding:6px 12px;font-size:13px;border-radius:20px;background:var(--glass,#ffffff10);border:1px solid var(--line,#ffffff21)}
+.ap-chip.ap-on{background:rgb(var(--tone,27 155 255)/.5);border-color:transparent}
+.ap-list{display:flex;flex-direction:column}
+.ap-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;white-space:normal;border-radius:10px;padding:9px 10px;background:none;border-bottom:1px solid var(--line,#ffffff21)}
+.ap-row:hover{background:var(--glass,#ffffff10)}
+.ap-row.ap-chosen{background:var(--glass-2,#ffffff17);border-color:transparent}
+.ap-avatar{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;font-weight:650;background:linear-gradient(#ffffff40,#0000001a),rgb(var(--tone,27 155 255)/.6)}
+.ap-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.ap-name,.ap-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-meta{margin-top:2px}
+.ap-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:96px}
+.ap-size{font-variant-numeric:tabular-nums;font-weight:600}
+.ap-size.ap-pending{font-weight:450;color:var(--muted,#c1c2ca)}
+.ap-bar{display:block;width:90px;height:4px;border-radius:2px;overflow:hidden;background:var(--line,#ffffff21)}
+.ap-fill{display:block;height:100%;width:0;background:rgb(var(--tone,27 155 255))}
+.ap-date{margin:0}
+.ap-old{color:#ffce7d}
+.ap-more{align-self:center}
+.ap-notice{font-size:12.5px;color:var(--muted,#c1c2ca)}
+.ap-hint{font-size:12.5px}
+.ap-facts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:10px 0}
+.ap-facts dt{color:var(--muted,#c1c2ca)}
+.ap-facts dd{margin:0;overflow-wrap:anywhere}
+.ap-related{display:flex;flex-direction:column}
+.ap-rel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 0;border-top:1px solid var(--line,#ffffff21)}
+.ap-rel .ap-meta{white-space:normal;overflow-wrap:anywhere}
+.ap-rel .ap-side{min-width:0}
+.ap-private{color:#ffce7d;margin:0}
+.ap-reveal{font-size:12px;padding:6px 12px}
+.ap-together{font-weight:600;color:inherit}
+@media(max-width:1100px){.ap-side{min-width:76px}.ap-bar{width:64px}}
+@media(prefers-reduced-transparency:reduce){.ap-summary{background:var(--deep,#0a2255)}}
