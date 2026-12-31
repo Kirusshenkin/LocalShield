@@ -31,6 +31,9 @@ Choose **Начать проверку** to see what needs attention. Open a fin
 <table><tr>
 <td width="50%"><img src="docs/summary.png" alt="Example report with priorities"></td>
 <td width="50%"><img src="docs/performance.png" alt="Performance overview"></td>
+</tr><tr>
+<td width="50%"><img src="docs/compact.png" alt="Review a setting and use the Fix button in the bottom bar"></td>
+<td width="50%"><img src="docs/tools.png" alt="Tools with full-card navigation and search"></td>
 </tr></table>
 
 *Screenshots use synthetic demo data.*
@@ -58,8 +61,8 @@ Only check identifiers and severity levels go into the prompt. LocalShield conne
 
 [Скачать предварительную сборку](https://github.com/Kirusshenkin/LocalShield/releases) для Mac с Apple Silicon или Windows x64. Архивы пока без подтверждённой подписи издателя. Если система блокирует запуск, соберите проект из исходников или дождитесь подписанного релиза.
 
-1. Нажмите **Начать проверку**. Откройте **Замечания** и выберите результат, чтобы увидеть причину и следующий шаг.
-2. В разделе **Файлы** можно включить показ расширений и отменить изменение. Остальные системные параметры меняются вручную.
+1. Нажмите **Начать проверку**. Нажмите на карточку в сводке, чтобы увидеть причину и следующий шаг.
+2. В разделе **Файлы** нажмите **Исправить** внизу окна, чтобы включить показ расширений. Изменение можно отменить. Остальные системные параметры меняются вручную.
 3. В **Хранилище** выберите папку и включите поиск дублей. Чтобы убрать копию, выберите «Загрузки» и проверьте оба пути в диалоге. Корзину программа не очищает.
 4. Для подсказки установите Ollama, загрузите модель командой `ollama pull qwen3:8b` и выберите её в **Настройках ИИ**. Без модели все проверки доступны.
 
